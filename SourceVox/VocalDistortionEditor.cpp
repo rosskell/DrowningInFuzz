@@ -205,12 +205,13 @@ DrowningInVoxAudioProcessorEditor::DrowningInVoxAudioProcessorEditor (DrowningIn
     autoLevelBtn.setColour (juce::ToggleButton::textColourId, VX::engrave);
     autoLevelBtn.setColour (juce::ToggleButton::tickColourId, VX::brass);
     autoLevelBtn.setColour (juce::ToggleButton::tickDisabledColourId, VX::ink);
-    autoLevelBtn.setButtonText ("AUTO LEVEL");
+    autoLevelBtn.setButtonText ("WET -18 dB");
     addAndMakeVisible (autoLevelBtn);
     autoLevelAttach = std::make_unique<ButtonAttachment> (processor.apvts, "autolevel", autoLevelBtn);
 
     addAndMakeVisible (vu);
 
+    addAndMakeVisible (matchButton);
     setSize (760, 330);
 }
 
@@ -325,9 +326,11 @@ void DrowningInVoxAudioProcessorEditor::resized()
     place (gate,  562, y1);
     place (mix,   658, y1);
     place (output, 658, y2);
+    output.label.setBounds (537, 255, 78, 22);
 
     modeLabel.setBounds (74, 238, 120, 16);
     modeBox.setBounds (74, 256, 120, 25);
 
-    autoLevelBtn.setBounds (214, 254, 150, 26);
+    autoLevelBtn.setBounds (214, 254, 135, 26);
+    matchButton.setBounds (366, 250, 130, 34);
 }

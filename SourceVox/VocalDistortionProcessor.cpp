@@ -69,14 +69,16 @@ DrowningInVoxAudioProcessor::createParameterLayout()
     // Drive setting so the output loudness stays roughly constant as you push
     // harder -- like a leveling amplifier. Default on.
     params.push_back (std::make_unique<AudioParameterBool>(
-        ParameterID { VoxParam::autolevel, 1 }, "Auto Level", true));
+        ParameterID { VoxParam::autolevel, 1 }, "Wet -18 dB", true));
 
+    params.push_back (AutoLevel::parameter());
     return { params.begin(), params.end() };
 }
 
 void DrowningInVoxAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
+    matcher.prepare (sampleRate);
     const auto numChannels = (juce::uint32) getTotalNumOutputChannels();
 
     oversampling = std::make_unique<juce::dsp::Oversampling<float>> (
@@ -350,6 +352,9 @@ void DrowningInVoxAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
     mixAmt.skip (numSamples);
     autoMakeup.skip (numSamples);
 
+    matcher.enable (apvts.getRawParameterValue (AutoLevel::id)->load() >= 0.5f);
+    matcher.apply (dryBuffer, buffer, 1.5f);
+
     // --- VU meter: average the output magnitude across channels, apply VU-style
     //     ballistics (~300 ms), publish to the editor. ---
     {
@@ -384,7 +389,7 @@ void DrowningInVoxAudioProcessor::setStateInformation (const void* data, int siz
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            AutoLevel::restore (apvts, juce::ValueTree::fromXml (*xml));
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

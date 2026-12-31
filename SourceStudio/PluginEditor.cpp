@@ -197,7 +197,7 @@ ProFuzzAudioProcessorEditor::ProFuzzAudioProcessorEditor (ProFuzzAudioProcessor&
     cabModeLabel.setColour (juce::Label::textColourId, PF::textWorn);
     addAndMakeVisible (cabModeLabel);
 
-    autoLevelButton.setButtonText ("AUTO LEVEL");
+    autoLevelButton.setButtonText ("DRIVE TRIM");
     autoLevelButton.setColour (juce::ToggleButton::textColourId, PF::textWorn);
     addAndMakeVisible (autoLevelButton);
     autoLevelAttach = std::make_unique<ButtonAttachment> (processor.apvts, "autolevel", autoLevelButton);
@@ -206,6 +206,7 @@ ProFuzzAudioProcessorEditor::ProFuzzAudioProcessorEditor (ProFuzzAudioProcessor&
     addAndMakeVisible (footSw);
     footAttach = std::make_unique<ButtonAttachment> (processor.apvts, "voicing", footSw);
 
+    addAndMakeVisible (matchButton);
     setSize (380, 760);
 }
 
@@ -418,7 +419,8 @@ void ProFuzzAudioProcessorEditor::resized()
     dyModeBox.setBounds   (28, 476, 150, 24);
     cabModeLabel.setBounds (202, 460, 150, 14);
     cabModeBox.setBounds   (202, 476, 150, 24);
-    autoLevelButton.setBounds (W/2 - 64, 510, 128, 24);
+    autoLevelButton.setBounds (34, 510, 138, 28);
+    matchButton.setBounds (208, 508, 136, 32);
 
     // voicing footswitch near the bottom (below the wordmark)
     footSw.setBounds (W/2 - 90, 612, 180, 100);

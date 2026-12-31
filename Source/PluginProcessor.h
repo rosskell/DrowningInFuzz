@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "AutoLevel.h"
 
 //==============================================================================
 // ProFuzz — emulation of the GFS Electronics "Pro Fuzz Classic", a Big Muff Pi
@@ -61,6 +62,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
 
 private:
+    AutoLevel matcher;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     // Set the voicing-dependent filter cutoffs. v=0 -> Mk I (original voice,

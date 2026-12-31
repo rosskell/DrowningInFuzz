@@ -197,6 +197,7 @@ ProFuzzAudioProcessorEditor::ProFuzzAudioProcessorEditor (ProFuzzAudioProcessor&
     mk3Attach = std::make_unique<ButtonAttachment> (processor.apvts, "mk3", mk3Button);
     updateVoicing();
 
+    addAndMakeVisible (matchButton);
     setSize (600, 750);
 }
 
@@ -241,8 +242,7 @@ void ProFuzzAudioProcessorEditor::paint (juce::Graphics& g)
         g.fillRect (407, 93 + i * 4, 42, 2);
     }
     g.setColour (cream.withAlpha (0.60f));
-    g.fillRect (70, 415, 79, 1);
-    g.fillRect (451, 415, 79, 1);
+    g.fillRect (208, 415, 28, 1);
 }
 
 void ProFuzzAudioProcessorEditor::resized()
@@ -261,8 +261,9 @@ void ProFuzzAudioProcessorEditor::resized()
     for (int i = 0; i < 6; ++i)
         place (*extras[i], 90 + 84 * i, 337, 72);
 
-    dyModeLabel.setBounds (157, 401, 118, 32);
-    dyModeBox.setBounds (285, 401, 155, 32);
+    matchButton.setBounds (67, 399, 128, 35);
+    dyModeLabel.setBounds (247, 401, 118, 32);
+    dyModeBox.setBounds (376, 401, 155, 32);
 
     footSw.setBounds (58, 551, 160, 132);
     place (breakup, 300, 623, 80);
