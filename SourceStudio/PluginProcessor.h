@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "../Source/AutoLevel.h"
 
 //==============================================================================
 // Drowning in Fuzz -- Big Muff Pi style fuzz. Authentic 4-stage topology:
@@ -60,6 +61,7 @@ public:
     juce::AudioProcessorValueTreeState apvts;
 
 private:
+    AutoLevel matcher;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     // Set the voicing-dependent filter cutoffs. v=0 -> Mk I (original voice,

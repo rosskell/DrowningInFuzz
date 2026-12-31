@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(ProFuzz VERSION 0.11.1 LANGUAGES C CXX)
+project(ProFuzz VERSION 0.12.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -73,7 +73,7 @@ endif()
 
 # Preserve the separate Dfzz host ID for projects that used the studio controls.
 juce_add_plugin(DrowningInFuzzStudio
-    VERSION                 0.6.1
+    VERSION                 0.7.0
     COMPANY_NAME            "Donaldson Audio"
     BUNDLE_ID               "me.donaldsons.drowninginfuzz"
     IS_SYNTH                FALSE
@@ -111,7 +111,7 @@ target_link_libraries(DrowningInFuzzStudio
 # Vocal distortion plugin target
 # ---------------------------------------------------------------------------
 juce_add_plugin(DrowningInVox
-    VERSION                 0.6.1
+    VERSION                 0.7.0
     COMPANY_NAME            "Donaldson Audio"
     BUNDLE_ID               "me.donaldsons.drowninginvox"
     IS_SYNTH                FALSE

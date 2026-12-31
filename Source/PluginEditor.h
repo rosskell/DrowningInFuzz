@@ -54,6 +54,7 @@ private:
 
     ProFuzzAudioProcessor& processor;
     ProFuzzLookAndFeel laf;
+    AutoLevelButton matchButton { processor.apvts };
     juce::Image plate;
 
     Knob drive, bias, tone, level, gate, mix, dying, warmth, crackle;

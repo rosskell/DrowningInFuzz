@@ -103,6 +103,7 @@ ProFuzzAudioProcessor::createParameterLayout()
     params.push_back (std::make_unique<AudioParameterFloat>(
         ParameterID { ParamID::crackle, 1 }, "Crackle", NormalisableRange<float> (0.f, 100.f, 1.f), 54.f));
 
+    params.push_back (AutoLevel::parameter());
     return { params.begin(), params.end() };
 }
 
@@ -110,6 +111,7 @@ ProFuzzAudioProcessor::createParameterLayout()
 void ProFuzzAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
+    matcher.prepare (sampleRate);
 
     const auto numChannels = (juce::uint32) getTotalNumOutputChannels();
 
@@ -629,6 +631,8 @@ void ProFuzzAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             x[n] = juce::jlimit (-2.0f, 2.0f, s);
         }
     }
+    matcher.enable (apvts.getRawParameterValue (AutoLevel::id)->load() >= 0.5f);
+    matcher.apply (dryBuffer, buffer);
 }
 
 //==============================================================================
@@ -653,7 +657,7 @@ void ProFuzzAudioProcessor::setStateInformation (const void* data, int sizeInByt
             for (auto id : { ParamID::mk3, ParamID::breakup, ParamID::crackle })
                 if (! state.getChildWithProperty ("id", id).isValid())
                     state.appendChild (juce::ValueTree ("PARAM", { { "id", id }, { "value", 0.f } }), nullptr);
-            apvts.replaceState (state);
+            AutoLevel::restore (apvts, state);
         }
 }
 

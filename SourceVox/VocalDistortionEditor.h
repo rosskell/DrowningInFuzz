@@ -62,6 +62,7 @@ private:
     DrowningInVoxAudioProcessor& processor;
     VoxLookAndFeel laf;
 
+    AutoLevelButton matchButton { processor.apvts };
     Knob input, drive, bite, body, compress, gate, mix, output;
 
     juce::ComboBox modeBox;

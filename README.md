@@ -4,9 +4,16 @@ A 64-bit VST3 fuzz guitar pedal plugin, built with [JUCE](https://juce.com) and 
 Inspired by the sound of a failing fuzz pedal and named after the song
 “Drown”. The editor artwork is embedded in the plug-in.
 
+## Auto Level
+
+Enable Auto Level and let the track play for a few seconds before comparing bypass.
+It adjusts the final mix to follow input RMS using one gain for both channels.
+Silence holds the last correction. Peaks and perceived loudness can still differ.
+The switch starts off and is saved with the session. Studio and Vox keep their earlier controls as Drive Trim and Wet -18 dB.
+
 ## Install on Windows x64
 
-Close the DAW and run `Drowning-in-Fuzz-0.11.1-x64.msi`. Restart the DAW
+Close the DAW and run `Drowning-in-Fuzz-0.12.0-x64.msi`. Restart the DAW
 and add **Donaldson Audio → Drowning in Fuzz**. The standalone app also
 appears in Start. Presets are in
 `C:\Program Files\Donaldson Audio\Drowning in Fuzz\Presets`.
@@ -104,7 +111,7 @@ Older sessions using the Dfzz plug-in ID require **Drowning in Fuzz Studio**
 | Mix | Dry/wet blend. |
 | Dying Mode | Bias Drift, Sputter, or Cap Leak flavor. |
 | Cab | Raw, Amp, or Dark Cab direct-recording tame. |
-| Auto Level | Adds light output compensation as input/drive/dying/warmth rise. |
+| Drive Trim | Adds light output compensation as input/drive/dying/warmth rise. |
 | Mk I / Mk II | Voicing selector. Mk II is darker/tighter with fuller mids. |
 
 ## Drowning in Fuzz Studio DSP Chain
@@ -112,7 +119,7 @@ Older sessions using the Dfzz plug-in ID require **Drowning in Fuzz Studio**
 ```text
 input -> input trim -> noise gate -> drive -> [oversample x8] -> bias -> waveshaper
       -> warmth -> [downsample] -> tone stack + scoop -> dying modes
-      -> cab tame -> output level / auto level -> dry/wet
+      -> cab tame -> output level / drive trim -> dry/wet -> auto level
 ```
 
 Clipping is oversampled 8x to keep aliasing out. DC blockers and slope-asymmetric

@@ -30,3 +30,21 @@ analysis.png
 
 # NOTE: dist/ holds the shipped VST3 bundle and IS tracked on purpose.
 # /build/ above only ignores the build tree, not dist/.
+
+# Keep project audio, local tooling and new build outputs on this PC.
+/.base-ast/
+/.base-ast-cache/
+/.claude/
+/.agents/
+/Auditions/
+/Backups/
+/build-*/
+*.cpr
+*.flac
+*.aiff
+*.aif
+*.ogg
+*.m4a
+*.bak
+*.tmp
+/dist/*.msi

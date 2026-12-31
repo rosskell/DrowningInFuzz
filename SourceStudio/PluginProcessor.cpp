@@ -144,7 +144,7 @@ ProFuzzAudioProcessor::createParameterLayout()
 
     // Auto Level: compensates some drive/input loudness jumps while browsing.
     params.push_back (std::make_unique<AudioParameterBool>(
-        ParameterID { ParamID::autolevel, 1 }, "Auto Level", true));
+        ParameterID { ParamID::autolevel, 1 }, "Drive Trim", true));
 
     // Voicing footswitch: false = Mk I (the original bright voice you dialed in),
     // true = Mk II (re-tuned by spectral match to sound closer to the real pedal:
@@ -152,6 +152,7 @@ ProFuzzAudioProcessor::createParameterLayout()
     params.push_back (std::make_unique<AudioParameterBool>(
         ParameterID { ParamID::voicing, 1 }, "Voicing (Mk II)", false));
 
+    params.push_back (AutoLevel::parameter());
     return { params.begin(), params.end() };
 }
 
@@ -201,6 +202,7 @@ const juce::String ProFuzzAudioProcessor::getProgramName (int index)
 void ProFuzzAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     currentSampleRate = sampleRate;
+    matcher.prepare (sampleRate);
 
     const auto numChannels = (juce::uint32) getTotalNumOutputChannels();
 
@@ -708,6 +710,8 @@ void ProFuzzAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             x[n] = juce::jlimit (-2.0f, 2.0f, s);
         }
     }
+    matcher.enable (apvts.getRawParameterValue (AutoLevel::id)->load() >= 0.5f);
+    matcher.apply (dryBuffer, buffer);
 }
 
 //==============================================================================
@@ -727,7 +731,7 @@ void ProFuzzAudioProcessor::setStateInformation (const void* data, int sizeInByt
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            AutoLevel::restore (apvts, juce::ValueTree::fromXml (*xml));
 }
 
 //==============================================================================

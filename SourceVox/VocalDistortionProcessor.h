@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "../Source/AutoLevel.h"
 
 class DrowningInVoxAudioProcessor : public juce::AudioProcessor
 {
@@ -38,6 +39,7 @@ public:
     std::atomic<float> vuLinear { 0.0f };
 
 private:
+    AutoLevel matcher;
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
     static inline float vocalShape (float x, float bias, float fold) noexcept
