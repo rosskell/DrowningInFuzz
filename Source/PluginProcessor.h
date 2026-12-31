@@ -14,7 +14,7 @@
 //     -> Big Muff tone stack (LPF <-> HPF blend around a mid scoop)
 //     -> Master volume
 //
-// Extras beyond the original 3-knob pedal (off by default so it stays authentic):
+// Extras beyond the original 3-knob pedal:
 //   - Bias    : clipping asymmetry
 //   - Dying   : models the failing pedal that made the loved sample -- adds
 //               bias-drift grit (asymmetric octave splat) and failing-coupling-
@@ -108,6 +108,20 @@ private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
 
     static constexpr int kNumCh = 2;
+    std::array<std::array<juce::dsp::IIR::Filter<float>, 4>, kNumCh> mk3Eq;
+    juce::SmoothedValue<float> mk3Blend;
+    std::array<std::array<juce::dsp::IIR::Filter<float>, 3>, kNumCh> breakupEq;
+    juce::SmoothedValue<float> breakupBlend;
+    struct Crackle
+    {
+        juce::dsp::IIR::Filter<float> edge, jitter, presence, shelf;
+        juce::Random random { 1977 };
+        float envelope = 0.f;
+    };
+    std::array<Crackle, kNumCh> crackle;
+    juce::SmoothedValue<float> crackleAmount;
+    float crackleFollow = 0.f, jitterScale = 0.f;
+    std::array<float, kNumCh> mk3Power {};
 
     // Per-channel filter chain (Big Muff has these between every stage).
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> inputHPF;     // coupling cap
