@@ -1,0 +1,41 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Drowning in Fuzz" Manufacturer="Donaldson Audio" Version="$(Version)"
+           UpgradeCode="FF86530B-4EE9-4C42-A990-955562FD7A66" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Drowning in Fuzz is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="CommonFiles64Folder">
+      <Directory Id="VST3" Name="VST3">
+        <Directory Id="Bundle" Name="Drowning in Fuzz.vst3">
+          <Directory Id="Contents" Name="Contents">
+            <Directory Id="Binary" Name="x86_64-win" />
+            <Directory Id="Resources" Name="Resources" />
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="Company" Name="Donaldson Audio">
+        <Directory Id="App" Name="Drowning in Fuzz">
+          <Directory Id="Presets" Name="Presets" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <Feature Id="Fuzz">
+      <Component Directory="Binary">
+        <File Source="$(ReleaseDir)\VST3\Drowning in Fuzz.vst3\Contents\x86_64-win\Drowning in Fuzz.vst3" />
+      </Component>
+      <Component Directory="Resources">
+        <File Source="$(ReleaseDir)\VST3\Drowning in Fuzz.vst3\Contents\Resources\moduleinfo.json" />
+      </Component>
+      <Component Directory="App">
+        <File Source="$(ReleaseDir)\Standalone\Drowning in Fuzz.exe" KeyPath="yes">
+          <Shortcut Id="StartFuzz" Directory="ProgramMenuFolder" Name="Drowning in Fuzz"
+                    WorkingDirectory="App" Advertise="yes" />
+        </File>
+      </Component>
+      <Component Directory="Presets"><File Source="$(Presets)\Drown.vstpreset" /></Component>
+      <Component Directory="Presets"><File Source="$(Presets)\Original.vstpreset" /></Component>
+    </Feature>
+  </Package>
+</Wix>

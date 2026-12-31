@@ -1,12 +1,95 @@
-# Drowning Audio Plugins
+# Drowning in Fuzz
 
-Two 64-bit VST3 distortion plugins built with [JUCE](https://juce.com) and C++.
+A 64-bit VST3 fuzz guitar pedal plugin, built with [JUCE](https://juce.com) and C++.
+Inspired by the sound of a failing fuzz pedal and named after the song
+“Drown”. The editor artwork is embedded in the plug-in.
 
-- **Drowning in Fuzz**: guitar fuzz pedal character with studio controls.
-- **Drowning in Vox**: vocal-focused saturation/distortion for parallel grit,
-  blown-speaker color, and mix-ready bite.
+## Install on Windows x64
 
-## Drowning in Fuzz Controls
+Close the DAW and run `Drowning-in-Fuzz-0.11.1-x64.msi`. Restart the DAW
+and add **Donaldson Audio → Drowning in Fuzz**. The standalone app also
+appears in Start. Presets are in
+`C:\Program Files\Donaldson Audio\Drowning in Fuzz\Presets`.
+Uninstall from Windows Settings under Installed apps.
+
+## Presets in v0.11.1
+
+New instances start with **Drown** unless the host supplies saved settings.
+The preset uses Mk III, Cap Leak, Breakup 57%, Crackle 54, Fuzz 42.0,
+Master −6 dB, Tone 0.624, Dying 0.544, Warmth 0.832, Bias −0.176,
+Gate −100 dB and Mix 0.412. **Original** restores the v0.11.0 starting sound.
+Both VST3 presets are in `dist/Presets`.
+
+In Cubase, use **Preset Management → Save Preset** for a named sound.
+Choose **Save as Default Preset** to change what new inserts load in Cubase.
+
+## Voicings
+
+The left footswitch selects Mk I or Mk II. The right footswitch engages
+**Mk III**. Turning it off restores the previous selection. The amber
+lamp identifies the active voice. Click a value below a knob to edit it.
+
+With **Mk III** on, turn **Breakup** from 0% to 100% to increase drive
+by up to 23 dB and blend in the matching EQ. The old switch positions
+recall as 0% (off) and 100% (on).
+
+With **Mk III** on and **Breakup** at 100%, turn **Crackle** up from 0 to 65
+to try the irregular rasp heard on the original pedal. The guitar's
+level controls how much the clipping threshold fluctuates. The effect
+eases off at the end of a note. Turning Breakup down reduces the effect
+without changing the stored Crackle setting.
+
+Mk III uses the Mk II filters, 9 dB more drive, a darker Tone range, four
+EQ bands and gentle compression before Master. It was tuned against the
+GFS Pro Fuzz Classic reamp with the original control settings. All three
+voices share 8x oversampled clipping, Bias, Warmth, Dying (Bias Drift,
+Sputter or Cap Leak), Gate and Mix.
+
+## Compare the Windows VST3 with the pedal
+
+With NumPy, SciPy and Pedalboard available, run `python compare_vst3.py`
+from this folder. It checks the Drown defaults, then uses Original for
+the comparison. It uses the right channels of `Gtr_without_fuzz.wav` and
+`Gtr_with_fuzz.wav` at 44.1 kHz. The WAVs are local and excluded from Git.
+The script measures shared active quarter-second windows, reports the
+section from 120 seconds separately and writes a level-matched comparison
+to `build/Pedal-Breakup-Crackle.wav`. The clip plays the pedal, Mk III
+with Breakup at 100%, then the same settings with Crackle at 65. The 4–6 kHz spread
+measures the difference between the 90th and 10th percentile levels in
+23 ms windows. Treble crest is the median peak-to-RMS ratio in the
+4–6.7 kHz band over active quarter-second windows. The nine-band error
+measures spectral shape. Neither metric captures every audible difference.
+
+## Build (Windows, Visual Studio 2022)
+
+Prerequisites: CMake 3.22+ and VS2022 (Community is fine). JUCE is fetched
+automatically by CMake on first configure — no manual SDK download.
+
+```powershell
+cmake -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release
+```
+
+The VST3 is built to `build/ProFuzz_artefacts/Release/VST3/Drowning in Fuzz.vst3`.
+With WiX 5 on PATH, run `cmake --build build --config Release --target FuzzInstaller`
+to produce a self-contained MSI in `build`. It packages only the guitar pedal,
+the standalone app and the two presets.
+
+When upgrading from ProFuzz, keep the previous bundle outside any VST3
+scan folder. Both names share the same plug-in ID for session compatibility.
+
+## Other projects on main
+
+The MSI only installs the Mk III pedal. For all three VST3s, run
+`./scripts/build.ps1` to build, refresh `dist` and install into
+`%LOCALAPPDATA%\Programs\Common\VST3`. Use `-SkipInstall` if you already
+installed the MSI to avoid duplicate plug-ins.
+
+Older sessions using the Dfzz plug-in ID require **Drowning in Fuzz Studio**
+(`SourceStudio`). It retains the original studio controls and DSP.
+**Drowning in Vox** (`SourceVox`) is the separate vocal distortion.
+
+## Drowning in Fuzz Studio Controls
 
 | Control | What it does |
 |---------|--------------|
@@ -24,7 +107,7 @@ Two 64-bit VST3 distortion plugins built with [JUCE](https://juce.com) and C++.
 | Auto Level | Adds light output compensation as input/drive/dying/warmth rise. |
 | Mk I / Mk II | Voicing selector. Mk II is darker/tighter with fuller mids. |
 
-## Drowning in Fuzz DSP Chain
+## Drowning in Fuzz Studio DSP Chain
 
 ```text
 input -> input trim -> noise gate -> drive -> [oversample x8] -> bias -> waveshaper
@@ -34,45 +117,6 @@ input -> input trim -> noise gate -> drive -> [oversample x8] -> bias -> wavesha
 
 Clipping is oversampled 8x to keep aliasing out. DC blockers and slope-asymmetric
 clipping keep the dying modes from turning into motorboating.
-
-## Build
-
-Prerequisites: CMake 3.22+ and Visual Studio 2022 with C++ tools. JUCE is fetched
-automatically by CMake on first configure.
-
-```powershell
-cmake -B build -G "Visual Studio 17 2022" -A x64
-cmake --build build --config Release
-```
-
-The VST3s are built to:
-
-```text
-build/DrowningInFuzz_artefacts/Release/VST3/Drowning in Fuzz.vst3
-build/DrowningInVox_artefacts/Release/VST3/Drowning in Vox.vst3
-```
-
-For day-to-day REAPER testing, use:
-
-```powershell
-.\scripts\build.ps1
-```
-
-That builds Release, refreshes the `dist` VST3 bundles, and installs copies to
-your per-user VST3 folder:
-
-```text
-%LOCALAPPDATA%\Programs\Common\VST3
-```
-
-## Tuning
-
-The guitar fuzz lives in `Source/PluginProcessor.cpp`; the vocal distortion lives
-in `SourceVox/VocalDistortionProcessor.cpp`.
-
-- `clipStage()` in `PluginProcessor.h` is the clipping curve.
-- Drive range, tone cutoff range, default values, factory presets, and mode
-  mappings live in `createParameterLayout()`, the preset table, and `processBlock()`.
 
 ## Drowning in Vox Controls
 

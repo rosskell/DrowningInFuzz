@@ -1,6 +1,6 @@
 {
   "Name": "Drowning in Fuzz",
-  "Version": "0.6.1",
+  "Version": "0.11.1",
   "Factory Info": {
     "Vendor": "Donaldson Audio",
     "URL": "",
@@ -13,11 +13,11 @@
   },
   "Classes": [
     {
-      "CID": "ABCDEF019182FAEB446E6C6444667A7A",
+      "CID": "ABCDEF019182FAEB446E6C6450667A7A",
       "Category": "Audio Module Class",
       "Name": "Drowning in Fuzz",
       "Vendor": "Donaldson Audio",
-      "Version": "0.6.1",
+      "Version": "0.11.1",
       "SDKVersion": "VST 3.7.12",
       "Sub Categories": [
         "Fx",
@@ -28,11 +28,11 @@
       ],
     },
     {
-      "CID": "ABCDEF011234ABCD446E6C6444667A7A",
+      "CID": "ABCDEF011234ABCD446E6C6450667A7A",
       "Category": "Component Controller Class",
       "Name": "Drowning in Fuzz",
       "Vendor": "Donaldson Audio",
-      "Version": "0.6.1",
+      "Version": "0.11.1",
       "SDKVersion": "VST 3.7.12",
       "Sub Categories": [
         "Fx",
@@ -43,11 +43,11 @@
       ],
     },
     {
-      "CID": "ABCDEF01C0DEF00D446E6C6444667A7A",
+      "CID": "ABCDEF01C0DEF00D446E6C6450667A7A",
       "Category": "Plugin Compatibility Class",
       "Name": "Drowning in Fuzz",
       "Vendor": "Donaldson Audio",
-      "Version": "0.6.1",
+      "Version": "0.11.1",
       "SDKVersion": "VST 3.7.12",
       "Class Flags": 0,
       "Cardinality": 2147483647,

@@ -3,17 +3,18 @@
 #include <JuceHeader.h>
 
 //==============================================================================
-// Drowning in Fuzz -- Big Muff Pi style fuzz. Authentic 4-stage topology:
+// ProFuzz — emulation of the GFS Electronics "Pro Fuzz Classic", a Big Muff Pi
+// style fuzz. Authentic 4-stage Big Muff topology:
 //
 //   input HPF (coupling cap) -> input boost (Fuzz knob)
-//     -> [ oversample x8 ]
+//     -> [ oversample x4 ]
 //        -> soft-clip stage 1 -> inter-stage LPF
 //        -> soft-clip stage 2 -> inter-stage LPF
 //     -> [ downsample ]
 //     -> Big Muff tone stack (LPF <-> HPF blend around a mid scoop)
 //     -> Master volume
 //
-// Extras beyond the original 3-knob pedal (off by default so it stays authentic):
+// Extras beyond the original 3-knob pedal:
 //   - Bias    : clipping asymmetry
 //   - Dying   : models the failing pedal that made the loved sample -- adds
 //               bias-drift grit (asymmetric octave splat) and failing-coupling-
@@ -45,10 +46,10 @@ public:
     double getTailLengthSeconds() const override { return 0.0; }
 
     //==========================================================================
-    int getNumPrograms() override;
-    int getCurrentProgram() override;
-    void setCurrentProgram (int) override;
-    const juce::String getProgramName (int) override;
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return {}; }
     void changeProgramName (int, const juce::String&) override {}
 
     //==========================================================================
@@ -103,15 +104,24 @@ private:
     double currentSampleRate = 44100.0;
     double osRateHz          = 44100.0 * 8.0; // oversampled rate (for voicing)
     int    lastVoicing       = -1;            // forces filter refresh on change
-    int    currentProgram    = 0;
-    int    lastCabMode       = -1;
-    float  lastToneForScoop  = std::numeric_limits<float>::quiet_NaN();
-    float  lastBloatDb       = std::numeric_limits<float>::quiet_NaN();
-    float  lastCapLeakHz     = std::numeric_limits<float>::quiet_NaN();
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
 
     static constexpr int kNumCh = 2;
+    std::array<std::array<juce::dsp::IIR::Filter<float>, 4>, kNumCh> mk3Eq;
+    juce::SmoothedValue<float> mk3Blend;
+    std::array<std::array<juce::dsp::IIR::Filter<float>, 3>, kNumCh> breakupEq;
+    juce::SmoothedValue<float> breakupBlend;
+    struct Crackle
+    {
+        juce::dsp::IIR::Filter<float> edge, jitter, presence, shelf;
+        juce::Random random { 1977 };
+        float envelope = 0.f;
+    };
+    std::array<Crackle, kNumCh> crackle;
+    juce::SmoothedValue<float> crackleAmount;
+    float crackleFollow = 0.f, jitterScale = 0.f;
+    std::array<float, kNumCh> mk3Power {};
 
     // Per-channel filter chain (Big Muff has these between every stage).
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> inputHPF;     // coupling cap
@@ -121,12 +131,8 @@ private:
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> interHPF2;    // coupling cap (DC block) after clip 2
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> toneLPF;      // tone stack low path
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> toneHPF;      // tone stack high path
-    std::array<juce::dsp::IIR::Filter<float>, kNumCh> toneScoop;    // moving mid scoop
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> bloatShelf;   // failing-cap low boost
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> capLeakLPF;   // "Cap Leak" dying mode dulling
-    std::array<juce::dsp::IIR::Filter<float>, kNumCh> cabHPF;       // direct-recording tame
-    std::array<juce::dsp::IIR::Filter<float>, kNumCh> cabPeak;
-    std::array<juce::dsp::IIR::Filter<float>, kNumCh> cabLPF;
     std::array<juce::dsp::IIR::Filter<float>, kNumCh> outputDC;     // final DC blocker (safety)
 
     // Smoothed gate gain per channel.
@@ -139,7 +145,7 @@ private:
     juce::AudioBuffer<float> dryBuffer;
 
     // Smoothed params to avoid zipper noise.
-    juce::SmoothedValue<float> inputGain, driveGain, biasAmt, outLevel, mixAmt, toneBlend, dyingAmt, warmthAmt;
+    juce::SmoothedValue<float> driveGain, biasAmt, outLevel, mixAmt, toneBlend, dyingAmt, warmthAmt;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ProFuzzAudioProcessor)
 };

@@ -4,8 +4,6 @@
 #include "PluginProcessor.h"
 
 //==============================================================================
-// Cream/ivory rotary knob styled after physical pedal knobs:
-// a round ivory cap with a pointer notch, sitting on a dark base ring.
 class ProFuzzLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
@@ -13,17 +11,20 @@ public:
     void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h,
                            float pos, float startAngle, float endAngle,
                            juce::Slider&) override;
+    juce::Label* createSliderTextBox (juce::Slider&) override;
+private:
+    juce::Image dial;
 };
 
 //==============================================================================
-// Two-position voicing selector. Toggle ON = Mk II voicing. Attached to the
-// "voicing" parameter so host automation stays in sync; repaints on every
-// state change (no timer needed).
-class VoicingSwitch : public juce::Button
+class FootSwitch : public juce::Button
 {
 public:
-    VoicingSwitch() : juce::Button ("voicing") { setClickingTogglesState (true); }
+    explicit FootSwitch (bool isMk3);
     void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+private:
+    const bool mk3;
+    juce::Image chrome;
 };
 
 //==============================================================================
@@ -39,7 +40,6 @@ public:
 private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ComboAttachment  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
     // One labelled rotary knob.
     struct Knob
@@ -54,23 +54,22 @@ private:
 
     ProFuzzAudioProcessor& processor;
     ProFuzzLookAndFeel laf;
+    juce::Image plate;
 
-    Knob input, drive, bias, tone, level, gate, mix, dying, warmth;
+    Knob drive, bias, tone, level, gate, mix, dying, warmth, crackle;
 
-    // Mode selectors.
+    // Dying-flavor selector.
     juce::ComboBox dyModeBox;
     juce::Label    dyModeLabel;
     std::unique_ptr<ComboAttachment> dyModeAttach;
-    juce::ComboBox cabModeBox;
-    juce::Label    cabModeLabel;
-    std::unique_ptr<ComboAttachment> cabModeAttach;
 
-    juce::ToggleButton autoLevelButton;
-    std::unique_ptr<ButtonAttachment> autoLevelAttach;
-
-    // Mk I / Mk II voicing selector.
-    VoicingSwitch footSw;
+    // Mk I / Mk II voicing footswitch + LED.
+    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    FootSwitch footSw { false };
     std::unique_ptr<ButtonAttachment> footAttach;
+    FootSwitch mk3Button { true };
+    std::unique_ptr<ButtonAttachment> mk3Attach;
+    Knob breakup;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ProFuzzAudioProcessorEditor)
 };

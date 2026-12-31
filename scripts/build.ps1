@@ -15,7 +15,8 @@ $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $buildDir = Join-Path $repoRoot "build"
 $distDir = Join-Path $repoRoot "dist"
 $plugins = @(
-    @{ Target = "DrowningInFuzz"; Name = "Drowning in Fuzz.vst3" },
+    @{ Target = "ProFuzz"; Name = "Drowning in Fuzz.vst3" },
+    @{ Target = "DrowningInFuzzStudio"; Name = "Drowning in Fuzz Studio.vst3" },
     @{ Target = "DrowningInVox";  Name = "Drowning in Vox.vst3" }
 )
 

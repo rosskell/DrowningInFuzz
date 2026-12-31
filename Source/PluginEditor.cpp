@@ -1,212 +1,203 @@
 #include "PluginEditor.h"
+#include "BinaryData.h"
 
-//==============================================================================
-// Colours pulled from the photo of the pedal.
-namespace PF
+namespace
 {
-    const juce::Colour purpleTop   { 0xff8a5cc4 };
-    const juce::Colour purpleBot   { 0xff4e2f86 };
-    const juce::Colour gold         { 0xffe8c860 };
-    const juce::Colour goldDull     { 0xffb59a4e };  // tarnished gold for faded print
-    const juce::Colour ivory        { 0xfff2ead8 };
-    const juce::Colour ivoryAged    { 0xffe6d9b8 };  // yellowed ivory knob
-    const juce::Colour ivoryShade   { 0xffbfb495 };
-    const juce::Colour darkRing     { 0xff2a1d40 };
-    const juce::Colour textWhite    { 0xfff6f2ff };
-    const juce::Colour textWorn     { 0xffd8d0e4 };
+const juce::Colour cream { 0xffffe6b6 }, amber { 0xffffb247 }, recess { 0xff210f23 };
+
+juce::Font lettering (float height)
+{
+    return juce::Font (juce::FontOptions ("Arial", height, juce::Font::bold).withKerningFactor (0.055f));
 }
 
-//==============================================================================
-ProFuzzLookAndFeel::ProFuzzLookAndFeel()
+juce::Image hardware (int index)
 {
-    setColour (juce::Slider::textBoxTextColourId,    PF::textWhite);
+    auto sheet = juce::ImageCache::getFromMemory (BinaryData::hardware_png, BinaryData::hardware_pngSize);
+    const auto side = sheet.getHeight();
+    return sheet.getClippedImage ({ index * side, 0, side, side });
+}
+
+void drawPart (juce::Graphics& g, const juce::Image& image, juce::Point<float> centre, float radius)
+{
+    const auto shadow = centre.translated (radius * 0.11f, radius * 0.18f);
+    juce::ColourGradient shade (juce::Colours::black, shadow, juce::Colours::transparentBlack,
+                                shadow.translated (1.32f * radius, 0), true);
+    shade.addColour (0.62, juce::Colours::black.withAlpha (0.80f));
+    g.setGradientFill (shade);
+    g.fillEllipse (juce::Rectangle<float> (2.7f * radius, 2.7f * radius).withCentre (shadow));
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    g.setColour (juce::Colours::white);
+    g.drawImage (image, juce::Rectangle<float> (2 * radius, 2 * radius).withCentre (centre));
+}
+
+void lamp (juce::Graphics& g, float x, bool lit)
+{
+    constexpr float y = 16.f;
+    const juce::Point<float> centre { x, y };
+    if (lit)
+    {
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xeeff6200), centre,
+                                                juce::Colours::transparentBlack, centre.translated (20, 0), true));
+        g.fillEllipse (x - 20, y - 20, 40, 40);
+    }
+    g.setGradientFill (juce::ColourGradient (cream, x - 5, y - 6, recess, x + 4, y + 4, false));
+    g.fillEllipse (x - 7, y - 7, 14, 14);
+    g.setColour (juce::Colours::black);
+    g.fillEllipse (x - 6, y - 6, 12, 12);
+    g.setGradientFill (juce::ColourGradient (lit ? juce::Colours::lightyellow : juce::Colour (0xff985249),
+                                            x - 1, y - 1, lit ? juce::Colour (0xffff4507) : juce::Colour (0xff340e15),
+                                            x + 3, y + 2, true));
+    g.fillEllipse (x - 5, y - 5, 10, 10);
+    g.setColour (juce::Colours::white.withAlpha (0.75f));
+    g.fillEllipse (x - 3, y - 3, 2.6f, 2.f);
+}
+}
+
+ProFuzzLookAndFeel::ProFuzzLookAndFeel() : dial (hardware (0))
+{
+    setColour (juce::Slider::textBoxTextColourId, juce::Colour (0xffffcf84));
+    setColour (juce::Slider::textBoxBackgroundColourId, juce::Colour (0xca190b19));
     setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    setColour (juce::Label::textColourId,            PF::textWhite);
+    setColour (juce::Label::textColourId, cream);
+    setColour (juce::PopupMenu::backgroundColourId, recess);
+    setColour (juce::PopupMenu::textColourId, cream);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, amber);
+    setColour (juce::PopupMenu::highlightedTextColourId, recess);
+}
+
+juce::Label* ProFuzzLookAndFeel::createSliderTextBox (juce::Slider& s)
+{
+    auto* box = LookAndFeel_V4::createSliderTextBox (s);
+    box->setFont (juce::Font (juce::FontOptions ("Consolas", 15.f, juce::Font::bold)));
+    box->setBorderSize (juce::BorderSize<int> (0));
+    return box;
 }
 
 void ProFuzzLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h,
-                                           float pos, float startAngle, float endAngle,
-                                           juce::Slider& s)
+                                          float pos, float start, float end, juce::Slider& slider)
 {
-    auto bounds = juce::Rectangle<int> (x, y, w, h).toFloat().reduced (4.0f);
-    const auto cx = bounds.getCentreX();
-    const auto cy = bounds.getCentreY();
-    const auto r  = juce::jmin (bounds.getWidth(), bounds.getHeight()) * 0.5f;
-    const auto angle = startAngle + pos * (endAngle - startAngle);
-
-    // grimy finger-dirt ring worn into the paint around the knob
+    const auto centre = juce::Rectangle<int> (x, y, w, h).toFloat().getCentre();
+    const float outer = 0.5f * (float) juce::jmin (w, h);
+    const float radius = outer * 0.79f;
+    const auto angle = start + pos * (end - start);
+    const int steps = outer > 50 ? 20 : 10;
+    for (int i = 0; i <= steps; ++i)
     {
-        juce::ColourGradient ring (juce::Colours::transparentBlack, cx, cy,
-                                   juce::Colours::black.withAlpha (0.18f), cx, cy + r * 1.5f, true);
-        ring.addColour (0.72, juce::Colours::transparentBlack);
-        ring.addColour (0.92, juce::Colours::black.withAlpha (0.16f));
-        g.setGradientFill (ring);
-        g.fillEllipse (cx - r * 1.5f, cy - r * 1.5f, r * 3.0f, r * 3.0f);
+        const float a = start + (end - start) * (float) i / (float) steps;
+        const bool major = (i % 5) == 0;
+        g.setColour (a <= angle + 0.001f && slider.isEnabled() ? amber : cream.withAlpha (0.75f));
+        g.drawLine ({ centre.getPointOnCircumference (outer * 0.84f, a),
+                      centre.getPointOnCircumference (outer * (major ? 0.99f : 0.92f), a) }, major ? 2.6f : 1.6f);
     }
-
-    // soft drop shadow under the knob
-    g.setColour (juce::Colours::black.withAlpha (0.35f));
-    g.fillEllipse (cx - r + 2.0f, cy - r + 3.0f, r * 2.0f, r * 2.0f);
-
-    // dark base ring
-    g.setColour (PF::darkRing);
-    g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-
-    // aged ivory cap: yellowed, vertical shade gradient (dingier than new)
-    const auto cr = r * 0.82f;
-    juce::ColourGradient grad (PF::ivoryAged, cx, cy - cr, PF::ivoryShade, cx, cy + cr, false);
-    g.setGradientFill (grad);
-    g.fillEllipse (cx - cr, cy - cr, cr * 2.0f, cr * 2.0f);
-
-    // grime smudge on the cap, deterministic per knob (seed from position)
+    drawPart (g, dial, centre, radius);
+    // Keep the light source fixed as the indicator turns.
+    const auto line = juce::Line<float> (centre.getPointOnCircumference (radius * 0.18f, angle),
+                                         centre.getPointOnCircumference (radius * 0.65f, angle));
+    g.setColour (recess);
+    g.drawLine (line, juce::jmax (2.5f, radius * 0.09f));
+    if (slider.isMouseOverOrDragging() || slider.hasKeyboardFocus (true))
     {
-        juce::Random rng ((int) (cx * 13.0f + cy * 7.0f) + 101);
-        g.setColour (juce::Colours::black.withAlpha (0.06f));
-        for (int i = 0; i < 5; ++i)
-        {
-            const float a  = rng.nextFloat() * juce::MathConstants<float>::twoPi;
-            const float rad= rng.nextFloat() * cr * 0.6f;
-            const float sz = cr * (0.12f + rng.nextFloat() * 0.18f);
-            g.fillEllipse (cx + std::cos (a) * rad - sz * 0.5f,
-                           cy + std::sin (a) * rad - sz * 0.5f, sz, sz);
-        }
+        g.setColour (amber);
+        g.drawEllipse (juce::Rectangle<float> (radius * 1.42f, radius * 1.42f).withCentre (centre), 1.6f);
     }
-
-    // a couple of fine scratches across the cap
-    {
-        juce::Random rng ((int) (cx * 5.0f + cy * 11.0f) + 7);
-        g.setColour (juce::Colours::white.withAlpha (0.10f));
-        for (int i = 0; i < 3; ++i)
-        {
-            const float a  = rng.nextFloat() * juce::MathConstants<float>::pi;
-            const float len= cr * (0.7f + rng.nextFloat() * 0.6f);
-            const float ox = (rng.nextFloat() - 0.5f) * cr;
-            const float oy = (rng.nextFloat() - 0.5f) * cr;
-            juce::Line<float> ln (cx + ox - std::cos (a) * len * 0.5f,
-                                  cy + oy - std::sin (a) * len * 0.5f,
-                                  cx + ox + std::cos (a) * len * 0.5f,
-                                  cy + oy + std::sin (a) * len * 0.5f);
-            g.drawLine (ln, 0.7f);
-        }
-    }
-
-    // worn rim highlight + shade
-    g.setColour (juce::Colours::white.withAlpha (0.12f));
-    g.drawEllipse (cx - cr, cy - cr, cr * 2.0f, cr * 2.0f, 1.0f);
-    g.setColour (PF::darkRing.withAlpha (0.5f));
-    g.drawEllipse (cx - cr + 1.0f, cy - cr + 1.0f, cr * 2.0f - 2.0f, cr * 2.0f - 2.0f, 1.2f);
-
-    // pointer notch (slightly grimy)
-    juce::Path p;
-    const float pw = cr * 0.16f;
-    p.addRoundedRectangle (-pw * 0.5f, -cr * 0.95f, pw, cr * 0.7f, pw * 0.4f);
-    g.setColour (PF::darkRing);
-    g.fillPath (p, juce::AffineTransform::rotation (angle).translated (cx, cy));
-
-    juce::ignoreUnused (s);
 }
 
-//==============================================================================
-void VoicingSwitch::paintButton (juce::Graphics& g, bool highlighted, bool down)
+FootSwitch::FootSwitch (bool isMk3)
+    : Button (isMk3 ? "Mk III" : "Mk I / Mk II"), mk3 (isMk3), chrome (hardware (1))
 {
-    const auto b = getLocalBounds().toFloat();
-    const bool on = getToggleState();   // Mk II engaged
-    const juce::Colour gold { 0xffe8c860 };
-    const juce::Colour dim  { 0xff7a7488 };
-    const auto track = b.withSizeKeepingCentre (150.0f, 38.0f);
-    auto halves = track;
-    const auto left = halves.removeFromLeft (halves.getWidth() * 0.5f);
-    const auto right = halves;
-    const auto active = on ? right : left;
-
-    g.setColour (juce::Colours::black.withAlpha (0.34f));
-    g.fillRoundedRectangle (track.translated (0.0f, 2.0f), 8.0f);
-
-    g.setColour (PF::darkRing.withAlpha (0.88f));
-    g.fillRoundedRectangle (track, 8.0f);
-
-    g.setColour (gold.withAlpha (0.55f));
-    g.drawRoundedRectangle (track.reduced (0.5f), 8.0f, 1.0f);
-
-    juce::ColourGradient activeGrad (gold.withAlpha (down ? 0.90f : 0.78f),
-                                     active.getX(), active.getY(),
-                                     PF::goldDull.withAlpha (down ? 0.74f : 0.62f),
-                                     active.getX(), active.getBottom(), false);
-    g.setGradientFill (activeGrad);
-    g.fillRoundedRectangle (active.reduced (3.0f), 6.0f);
-
-    if (highlighted)
-    {
-        g.setColour (juce::Colours::white.withAlpha (0.14f));
-        g.drawRoundedRectangle (track.reduced (2.0f), 7.0f, 1.2f);
-    }
-
-    g.setFont (juce::Font (13.0f, juce::Font::bold));
-    g.setColour (on ? dim : PF::darkRing);
-    g.drawText ("Mk I", left, juce::Justification::centred, false);
-    g.setColour (on ? PF::darkRing : dim);
-    g.drawText ("Mk II", right, juce::Justification::centred, false);
+    setClickingTogglesState (true);
 }
 
-//==============================================================================
+void FootSwitch::paintButton (juce::Graphics& g, bool highlighted, bool down)
+{
+    const auto choice = [&] (int x, const char* label, bool lit)
+    {
+        lamp (g, (float) x, lit);
+        g.setFont (lettering (15.f));
+        g.setColour (lit ? amber : cream.withAlpha (isEnabled() ? 0.9f : 0.55f));
+        g.drawText (label, x + 11, 5, 49, 22, juce::Justification::centredLeft);
+    };
+    if (mk3)
+        choice (54, "MK III", getToggleState());
+    else
+    {
+        choice (23, "MK I", isEnabled() && ! getToggleState());
+        choice (90, "MK II", isEnabled() && getToggleState());
+    }
+    const juce::Point<float> centre { 80.f, down ? 73.f : 70.f };
+    drawPart (g, chrome, centre, down ? 35.f : 38.f);
+    if (highlighted || hasKeyboardFocus (true))
+    {
+        g.setColour (amber);
+        g.drawEllipse (juce::Rectangle<float> (76, 76).withCentre (centre), 1.5f);
+    }
+    if (mk3)
+    {
+        g.setColour (cream.withAlpha (0.75f));
+        g.setFont (lettering (12.f));
+        g.drawText ("v" JucePlugin_VersionString, 28, 114, 104, 18, juce::Justification::centred);
+    }
+}
+
 ProFuzzAudioProcessorEditor::ProFuzzAudioProcessorEditor (ProFuzzAudioProcessor& p)
     : AudioProcessorEditor (&p), processor (p)
 {
+    plate = juce::ImageCache::getFromMemory (BinaryData::plate_png, BinaryData::plate_pngSize);
     setLookAndFeel (&laf);
 
-    // The three core fuzz controls (big knobs).
     setupKnob (level, "level", "MASTER", true);
     setupKnob (tone,  "tone",  "TONE",   true);
     setupKnob (drive, "drive", "FUZZ",   true);
 
     // Extras (small knobs).
-    setupKnob (input,  "input",  "Input",  false);
     setupKnob (dying,  "dying",  "Dying",  false);
+    setupKnob (crackle, "crackle", "Crackle", false);
+    crackle.slider.setTooltip ("Enable Mk III and Breakup to add crackle");
     setupKnob (warmth, "warmth", "Warmth", false);
     setupKnob (bias,   "bias",   "Bias",   false);
     setupKnob (gate,   "gate",   "Gate",   false);
     setupKnob (mix,    "mix",    "Mix",    false);
 
     // Dying-flavor selector (combo box).
+    dyModeBox.setName ("Dying mode");
     dyModeBox.addItemList ({ "Bias Drift", "Sputter", "Cap Leak" }, 1);
-    dyModeBox.setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff2a1d40));
-    dyModeBox.setColour (juce::ComboBox::textColourId,       PF::textWorn);
-    dyModeBox.setColour (juce::ComboBox::outlineColourId,    PF::goldDull.withAlpha (0.6f));
-    dyModeBox.setColour (juce::ComboBox::arrowColourId,      PF::goldDull);
+    dyModeBox.setColour (juce::ComboBox::backgroundColourId, recess);
+    dyModeBox.setJustificationType (juce::Justification::centred);
+    dyModeBox.setColour (juce::ComboBox::textColourId,       cream);
+    dyModeBox.setColour (juce::ComboBox::outlineColourId,    amber.withAlpha (0.6f));
+    dyModeBox.setColour (juce::ComboBox::arrowColourId,      amber);
     addAndMakeVisible (dyModeBox);
     dyModeAttach = std::make_unique<ComboAttachment> (processor.apvts, "dymode", dyModeBox);
 
     dyModeLabel.setText ("DYING MODE", juce::dontSendNotification);
     dyModeLabel.setJustificationType (juce::Justification::centred);
-    dyModeLabel.setFont (juce::Font (11.0f, juce::Font::bold));
-    dyModeLabel.setColour (juce::Label::textColourId, PF::textWorn);
+    dyModeLabel.setFont (lettering (14.f));
+    dyModeLabel.setColour (juce::Label::textColourId, cream);
     addAndMakeVisible (dyModeLabel);
-
-    // Direct-recording cab/amp tame selector.
-    cabModeBox.addItemList ({ "Raw", "Amp", "Dark Cab" }, 1);
-    cabModeBox.setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff2a1d40));
-    cabModeBox.setColour (juce::ComboBox::textColourId,       PF::textWorn);
-    cabModeBox.setColour (juce::ComboBox::outlineColourId,    PF::goldDull.withAlpha (0.6f));
-    cabModeBox.setColour (juce::ComboBox::arrowColourId,      PF::goldDull);
-    addAndMakeVisible (cabModeBox);
-    cabModeAttach = std::make_unique<ComboAttachment> (processor.apvts, "cabmode", cabModeBox);
-
-    cabModeLabel.setText ("CAB", juce::dontSendNotification);
-    cabModeLabel.setJustificationType (juce::Justification::centred);
-    cabModeLabel.setFont (juce::Font (11.0f, juce::Font::bold));
-    cabModeLabel.setColour (juce::Label::textColourId, PF::textWorn);
-    addAndMakeVisible (cabModeLabel);
-
-    autoLevelButton.setButtonText ("AUTO LEVEL");
-    autoLevelButton.setColour (juce::ToggleButton::textColourId, PF::textWorn);
-    addAndMakeVisible (autoLevelButton);
-    autoLevelAttach = std::make_unique<ButtonAttachment> (processor.apvts, "autolevel", autoLevelButton);
 
     // Mk I / Mk II voicing footswitch.
     addAndMakeVisible (footSw);
     footAttach = std::make_unique<ButtonAttachment> (processor.apvts, "voicing", footSw);
+    setupKnob (breakup, "breakup", "Breakup", false);
+    auto updateVoicing = [this]
+    {
+        const bool mk3 = mk3Button.getToggleState();
+        footSw.setEnabled (! mk3);
+        breakup.slider.setEnabled (mk3);
+        breakup.slider.setAlpha (mk3 ? 1.f : 0.78f);
+        breakup.label.setAlpha (mk3 ? 1.f : 0.5f);
+        const bool active = mk3 && breakup.slider.getValue() > 0.0;
+        crackle.slider.setEnabled (active);
+        crackle.slider.setAlpha (active ? 1.f : 0.78f);
+        crackle.label.setAlpha (active ? 1.f : 0.5f);
+    };
+    breakup.slider.onValueChange = updateVoicing;
+    mk3Button.onStateChange = updateVoicing;
+    addAndMakeVisible (mk3Button);
+    mk3Attach = std::make_unique<ButtonAttachment> (processor.apvts, "mk3", mk3Button);
+    updateVoicing();
 
-    setSize (380, 760);
+    setSize (600, 750);
 }
 
 ProFuzzAudioProcessorEditor::~ProFuzzAudioProcessorEditor()
@@ -217,14 +208,15 @@ ProFuzzAudioProcessorEditor::~ProFuzzAudioProcessorEditor()
 void ProFuzzAudioProcessorEditor::setupKnob (Knob& k, const juce::String& paramID,
                                              const juce::String& text, bool big)
 {
-    k.slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    k.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false,
-                              big ? 64 : 48, big ? 18 : 14);
+    k.slider.setName (text);
     addAndMakeVisible (k.slider);
+    k.slider.setRotaryParameters (juce::MathConstants<float>::pi * 1.20f, juce::MathConstants<float>::pi * 2.80f, true);
+    k.slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    k.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 54, 18);
 
-    k.label.setText (text, juce::dontSendNotification);
+    k.label.setText (text.toUpperCase(), juce::dontSendNotification);
     k.label.setJustificationType (juce::Justification::centred);
-    k.label.setFont (juce::Font (big ? 15.0f : 11.0f, juce::Font::bold));
+    k.label.setFont (lettering (big ? 17.f : 13.f));
     addAndMakeVisible (k.label);
 
     k.attach = std::make_unique<SliderAttachment> (processor.apvts, paramID, k.slider);
@@ -233,193 +225,46 @@ void ProFuzzAudioProcessorEditor::setupKnob (Knob& k, const juce::String& paramI
 //==============================================================================
 void ProFuzzAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    auto b = getLocalBounds().toFloat();
-    const float W = b.getWidth(), H = b.getHeight();
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    g.drawImage (plate, getLocalBounds().toFloat());
 
-    // purple enclosure with a top-to-bottom gradient
-    g.setGradientFill (juce::ColourGradient (PF::purpleTop, 0, 0,
-                                             PF::purpleBot, 0, H, false));
-    g.fillAll();
-
-    // --- AGEING LAYER 1: uneven paint fade (lighter sun-worn patches) ---
+    g.setColour (cream);
+    g.setFont (lettering (13.f));
+    g.drawText ("OUT", 94, 87, 60, 20, juce::Justification::centred);
+    g.drawText ("IN", 438, 87, 60, 20, juce::Justification::centred);
+    g.setFont (lettering (15.f).withExtraKerningFactor (0.19f));
+    g.drawText ("DONALDSON AUDIO", 184, 86, 232, 22, juce::Justification::centred);
+    g.setColour (amber);
+    for (int i = 0; i < 3; ++i)
     {
-        juce::Random rng (1234);
-        for (int i = 0; i < 14; ++i)
-        {
-            const float px = rng.nextFloat() * W;
-            const float py = rng.nextFloat() * H;
-            const float sz = 30.0f + rng.nextFloat() * 90.0f;
-            g.setColour (juce::Colours::white.withAlpha (0.015f + rng.nextFloat() * 0.03f));
-            g.fillEllipse (px - sz * 0.5f, py - sz * 0.5f, sz, sz);
-        }
+        g.fillRect (151, 93 + i * 4, 42, 2);
+        g.fillRect (407, 93 + i * 4, 42, 2);
     }
-
-    // --- AGEING LAYER 2: ground-in dirt/grime in patches (darker) ---
-    {
-        juce::Random rng (99);
-        for (int i = 0; i < 16; ++i)
-        {
-            const float px = rng.nextFloat() * W;
-            const float py = rng.nextFloat() * H;
-            const float sz = 20.0f + rng.nextFloat() * 70.0f;
-            g.setColour (juce::Colours::black.withAlpha (0.02f + rng.nextFloat() * 0.05f));
-            g.fillEllipse (px - sz * 0.5f, py - sz * 0.5f, sz, sz);
-        }
-    }
-
-    // --- AGEING LAYER 3: scratches (fine bright + dark scuff lines) ---
-    {
-        juce::Random rng (2024);
-        for (int i = 0; i < 22; ++i)
-        {
-            const float x1 = rng.nextFloat() * W;
-            const float y1 = rng.nextFloat() * H;
-            const float a  = rng.nextFloat() * juce::MathConstants<float>::twoPi;
-            const float len= 8.0f + rng.nextFloat() * 55.0f;
-            const float x2 = x1 + std::cos (a) * len;
-            const float y2 = y1 + std::sin (a) * len;
-            const bool bright = rng.nextBool();
-            g.setColour (bright ? juce::Colours::white.withAlpha (0.06f + rng.nextFloat() * 0.06f)
-                                : juce::Colours::black.withAlpha (0.06f + rng.nextFloat() * 0.08f));
-            g.drawLine (x1, y1, x2, y2, 0.5f + rng.nextFloat() * 0.8f);
-        }
-    }
-
-    // --- corner screws ---
-    auto screw = [&g] (float sx, float sy)
-    {
-        g.setColour (juce::Colours::black.withAlpha (0.4f));
-        g.fillEllipse (sx - 6, sy - 5, 13, 13);
-        juce::ColourGradient mg (juce::Colour (0xffcfc9d6), sx, sy - 5,
-                                 juce::Colour (0xff7a7686), sx, sy + 6, false);
-        g.setGradientFill (mg);
-        g.fillEllipse (sx - 5, sy - 5, 11, 11);
-        g.setColour (juce::Colours::black.withAlpha (0.55f));
-        g.drawLine (sx - 3.2f, sy - 3.2f, sx + 3.2f, sy + 3.2f, 1.3f); // slot (Phillips-ish)
-        g.drawLine (sx + 3.2f, sy - 3.2f, sx - 3.2f, sy + 3.2f, 1.3f);
-    };
-    screw (16, 16); screw (W - 16, 16); screw (16, H - 16); screw (W - 16, H - 16);
-
-    // --- chipped/worn paint along edges (enclosure metal showing through) ---
-    {
-        juce::Random rng (555);
-        g.setColour (juce::Colour (0xff8f8a9c).withAlpha (0.5f)); // bare aluminium
-        for (int i = 0; i < 10; ++i)
-        {
-            const bool vert = rng.nextBool();
-            const float t = rng.nextFloat();
-            float px, py;
-            if (vert) { px = rng.nextBool() ? 1.0f : W - 1.0f; py = t * H; }
-            else      { py = rng.nextBool() ? 1.0f : H - 1.0f; px = t * W; }
-            const float sz = 3.0f + rng.nextFloat() * 7.0f;
-            juce::Path chip;
-            chip.addStar ({ px, py }, 5 + rng.nextInt (3), sz * 0.4f, sz, rng.nextFloat());
-            g.fillPath (chip);
-        }
-    }
-
-    // RAD ELECTRONICS (faded/tarnished gold)
-    g.setColour (PF::goldDull);
-    g.setFont (juce::Font (22.0f, juce::Font::bold));
-    g.drawText ("RAD", juce::Rectangle<int> (0, 14, getWidth(), 26),
-                juce::Justification::centred, false);
-    g.setFont (juce::Font (10.0f, juce::Font::bold));
-    g.drawText ("E L E C T R O N I C S", juce::Rectangle<int> (0, 38, getWidth(), 14),
-                juce::Justification::centred, false);
-
-    // side jack labels (worn)
-    g.setColour (PF::textWorn.withAlpha (0.55f));
-    g.setFont (juce::Font (11.0f, juce::Font::bold));
-    {
-        juce::Graphics::ScopedSaveState s (g);
-        g.addTransform (juce::AffineTransform::rotation (-juce::MathConstants<float>::halfPi,
-                                                         14.0f, 240.0f));
-        g.drawText ("OUTPUT", juce::Rectangle<int> (-40, 232, 110, 16),
-                    juce::Justification::centred, false);
-    }
-    {
-        juce::Graphics::ScopedSaveState s (g);
-        g.addTransform (juce::AffineTransform::rotation (juce::MathConstants<float>::halfPi,
-                                                         (float) getWidth() - 14.0f, 240.0f));
-        g.drawText ("INPUT", juce::Rectangle<int> ((int) getWidth() - 70, 232, 110, 16),
-                    juce::Justification::centred, false);
-    }
-
-    // big wordmark + CLASSIC (slightly worn white)
-    g.setColour (PF::textWorn);
-    g.setFont (juce::Font (34.0f, juce::Font::bold | juce::Font::italic));
-    g.drawText ("Drowning in Fuzz", juce::Rectangle<int> (0, 528, getWidth(), 52),
-                juce::Justification::centred, false);
-    g.setColour (PF::goldDull);
-    g.setFont (juce::Font (16.0f, juce::Font::bold));
-    g.drawText ("CLASSIC", juce::Rectangle<int> (0, 574, getWidth() - 44, 20),
-                juce::Justification::centredRight, false);
-
-    // a worn scuff right across the wordmark (paint rubbed off from handling)
-    {
-        juce::Random rng (4242);
-        g.setColour (PF::purpleTop.withAlpha (0.25f));
-        for (int i = 0; i < 4; ++i)
-        {
-            const float yy = 536.0f + rng.nextFloat() * 40.0f;
-            g.drawLine (60.0f + rng.nextFloat() * 40.0f, yy,
-                        W - 60.0f - rng.nextFloat() * 40.0f, yy + (rng.nextFloat() - 0.5f) * 6.0f,
-                        1.0f + rng.nextFloat() * 1.5f);
-        }
-    }
-
-    // --- vignette: darkened, grimy edges (handling dirt builds at the rim) ---
-    {
-        juce::ColourGradient vig (juce::Colours::transparentBlack, W * 0.5f, H * 0.5f,
-                                  juce::Colours::black.withAlpha (0.28f), 0, 0, true);
-        vig.addColour (0.65, juce::Colours::transparentBlack);
-        g.setGradientFill (vig);
-        g.fillRect (b);
-    }
-
-    // version badge — clearly readable so the loaded build is unambiguous.
-    // Top-right pill under the logo.
-    {
-        const juce::String ver = "v" JucePlugin_VersionString;
-        juce::Rectangle<int> pill (getWidth() - 78, 12, 66, 22);
-        g.setColour (juce::Colours::black.withAlpha (0.35f));
-        g.fillRoundedRectangle (pill.toFloat(), 6.0f);
-        g.setColour (PF::gold);
-        g.drawRoundedRectangle (pill.toFloat(), 6.0f, 1.0f);
-        g.setFont (juce::Font (14.0f, juce::Font::bold));
-        g.drawText (ver, pill, juce::Justification::centred, false);
-    }
+    g.setColour (cream.withAlpha (0.60f));
+    g.fillRect (70, 415, 79, 1);
+    g.fillRect (451, 415, 79, 1);
 }
 
 void ProFuzzAudioProcessorEditor::resized()
 {
-    // Knob centres laid out like the pedal face:
-    //   Master (top-left), Fuzz (top-right), Tone (centre, lower),
-    //   extras in a small row beneath.
-    auto place = [] (Knob& k, int cx, int cy, int size, int labelH)
+    auto place = [] (Knob& k, int x, int y, int size)
     {
-        k.label.setBounds (cx - size/2 - 10, cy - size/2 - labelH, size + 20, labelH);
-        k.slider.setBounds (cx - size/2, cy - size/2, size, size + 22);
+        k.label.setBounds (x - size / 2 - 4, y - size / 2 - 24, size + 8, 20);
+        k.slider.setBounds (x - size / 2, y - size / 2, size, size + 19);
     };
 
-    const int W = getWidth();
+    place (level, 138, 195, 112);
+    place (tone,  300, 195, 112);
+    place (drive, 462, 195, 112);
 
-    place (level, W/4,   140, 96, 18);   // MASTER
-    place (drive, 3*W/4, 140, 96, 18);   // FUZZ
-    place (tone,  W/2,   275, 96, 18);   // TONE
-
-    // six small extras across one row
-    Knob* ex[] = { &input, &dying, &warmth, &bias, &gate, &mix };
+    Knob* extras[] = { &dying, &crackle, &warmth, &bias, &gate, &mix };
     for (int i = 0; i < 6; ++i)
-        place (*ex[i], (int) ((i + 0.5f) * (W / 6.0f)), 400, 44, 13);
+        place (*extras[i], 90 + 84 * i, 337, 72);
 
-    // mode selectors centered below the extras (clear of the knob value boxes)
-    dyModeLabel.setBounds (28, 460, 150, 14);
-    dyModeBox.setBounds   (28, 476, 150, 24);
-    cabModeLabel.setBounds (202, 460, 150, 14);
-    cabModeBox.setBounds   (202, 476, 150, 24);
-    autoLevelButton.setBounds (W/2 - 64, 510, 128, 24);
+    dyModeLabel.setBounds (157, 401, 118, 32);
+    dyModeBox.setBounds (285, 401, 155, 32);
 
-    // voicing footswitch near the bottom (below the wordmark)
-    footSw.setBounds (W/2 - 90, 612, 180, 100);
+    footSw.setBounds (58, 551, 160, 132);
+    place (breakup, 300, 623, 80);
+    mk3Button.setBounds (382, 551, 160, 132);
 }
