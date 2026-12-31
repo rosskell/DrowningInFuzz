@@ -4,6 +4,14 @@ A 64-bit VST3 fuzz guitar pedal plugin, built with [JUCE](https://juce.com) and 
 Inspired by the sound of a failing fuzz pedal and named after the song
 “Drown”. The editor artwork is embedded in the plug-in.
 
+## Saving and moving sounds
+
+Choose a factory sound from **Presets** along the bottom, or dial in your own and click **Save As**. Type a new name and press Enter or **Save**. Use **Cancel** to leave the sound alone. Existing names are protected. Use a new name to save a variation.
+
+Click **Folder** to open the library. Each sound is a JSON file in `Documents/Donaldson Audio/Presets/Fuzz`. To share a sound, copy that file into the same plug-in's folder on the other computer. Open the preset menu again and look under **My presets**. VST3 and standalone share the files. You can back up the whole **Presets** directory.
+
+Files store the plug-in key, format version and control values in native units. Host routing, automation and recordings stay in the DAW. Projects still recall their own settings even if a preset file moves.
+
 ## Auto Level
 
 Enable Auto Level and let the track play for a few seconds before comparing bypass.
@@ -13,7 +21,7 @@ The switch starts off and is saved with the session. Studio and Vox keep their e
 
 ## Install on Windows x64
 
-Close the DAW and run `Drowning-in-Fuzz-0.12.0-x64.msi`. Restart the DAW
+Close the DAW and run `Drowning-in-Fuzz-0.12.1-x64.msi`. Restart the DAW
 and add **Donaldson Audio → Drowning in Fuzz**. The standalone app also
 appears in Start. Presets are in
 `C:\Program Files\Donaldson Audio\Drowning in Fuzz\Presets`.

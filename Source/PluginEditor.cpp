@@ -199,6 +199,9 @@ ProFuzzAudioProcessorEditor::ProFuzzAudioProcessorEditor (ProFuzzAudioProcessor&
 
     addAndMakeVisible (matchButton);
     setSize (600, 750);
+    presets.setBounds (0, getHeight(), getWidth(), PresetBar::height);
+    addAndMakeVisible (presets);
+    setSize (getWidth(), getHeight() + PresetBar::height);
 }
 
 ProFuzzAudioProcessorEditor::~ProFuzzAudioProcessorEditor()
@@ -227,7 +230,7 @@ void ProFuzzAudioProcessorEditor::setupKnob (Knob& k, const juce::String& paramI
 void ProFuzzAudioProcessorEditor::paint (juce::Graphics& g)
 {
     g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-    g.drawImage (plate, getLocalBounds().toFloat());
+    g.drawImage (plate, getLocalBounds().withTrimmedBottom (PresetBar::height).toFloat());
 
     g.setColour (cream);
     g.setFont (lettering (13.f));
