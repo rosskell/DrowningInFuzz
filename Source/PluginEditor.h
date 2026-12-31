@@ -1,4 +1,5 @@
 #pragma once
+#include "PresetBar.h"
 
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
@@ -73,4 +74,5 @@ private:
     Knob breakup;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ProFuzzAudioProcessorEditor)
+    PresetBar presets { processor.apvts };
 };
